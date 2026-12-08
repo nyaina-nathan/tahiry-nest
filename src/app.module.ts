@@ -9,6 +9,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { AuthThrottlerGuard } from './auth/rate-limit/auth-throttler.guard.js';
 import { CategoriesModule } from './categories/categories.module.js';
 import { ApiExceptionFilter } from './common/api-exception.filter.js';
+import { MoneyMovementsModule } from './money-movements/money-movements.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
@@ -22,6 +23,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     AuthModule,
     AccountsModule,
     CategoriesModule,
+    MoneyMovementsModule,
   ],
   controllers: [AppController],
   providers: [
