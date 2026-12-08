@@ -21,4 +21,6 @@ export const AUTH_RATE_LIMITS = {
   meWrite: { limit: 60, ttl: minutes(1), scope: 'user' },
   categoriesRead: { limit: 120, ttl: minutes(1), scope: 'user' },
   categoriesWrite: { limit: 60, ttl: minutes(1), scope: 'user' },
+  accountsRead: { limit: 120, ttl: minutes(1), scope: 'user' },
+  accountsWrite: { limit: 60, ttl: minutes(1), scope: 'user' },
 } as const satisfies Record<string, RateLimitPolicy>;

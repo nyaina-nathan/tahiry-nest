@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { isUuid } from '../common/uuid.js';
 import { CategoriesRepository } from './categories.repository.js';
 import type {
   CategoryCreatePayload,
@@ -10,9 +11,6 @@ import {
   type CategoryRecord,
   type PublicCategory,
 } from './categories.types.js';
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 @Injectable()
 export class CategoriesService {
@@ -87,7 +85,7 @@ export class CategoriesService {
 
 /** A malformed id cannot match a row, so it answers 404 like a missing one. */
 function assertUuid(id: string): void {
-  if (!UUID_PATTERN.test(id)) {
+  if (!isUuid(id)) {
     throw notFound();
   }
 }
