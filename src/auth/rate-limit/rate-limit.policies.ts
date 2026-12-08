@@ -26,4 +26,5 @@ export const AUTH_RATE_LIMITS = {
   movementsRead: { limit: 120, ttl: minutes(1), scope: 'user' },
   movementsWrite: { limit: 60, ttl: minutes(1), scope: 'user' },
   transfer: { limit: 30, ttl: minutes(1), scope: 'user' },
+  balanceRead: { limit: 120, ttl: minutes(1), scope: 'user' },
 } as const satisfies Record<string, RateLimitPolicy>;
