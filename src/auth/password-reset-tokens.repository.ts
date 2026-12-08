@@ -20,6 +20,12 @@ export class PasswordResetTokensRepository {
     });
   }
 
+  async delete(idUser: string, tokenHash: string): Promise<void> {
+    await this.prisma.passwordResetToken.deleteMany({
+      where: { idUser, tokenHash },
+    });
+  }
+
   findValid(
     tokenHash: string,
     now: Date,

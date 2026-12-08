@@ -107,6 +107,9 @@ export class AuthController {
         ? `/password-change?token=${encodeURIComponent(token)}`
         : '/login?isPasswordResetFail=true';
 
+    // TODO(mobile): this redirects into the web app (/password-change or
+    // /login). Mobile clients need a deep link or an app-compatible
+    // confirmation response instead of a browser redirect.
     setRedirectHeaders(response);
     response.redirect(303, location);
   }
@@ -164,6 +167,9 @@ export class AuthController {
       success = false;
     }
 
+    // TODO(mobile): this redirects into the web app (/settings). Mobile
+    // clients need a deep link or an app-compatible confirmation response
+    // instead of a browser redirect.
     setRedirectHeaders(response);
     response.redirect(303, `/settings?emailChangeSuccess=${success}`);
   }

@@ -37,7 +37,8 @@ Tests need no running PostgreSQL: unit tests mock Prisma, and auth e2e replaces 
 - Register creates the user and a default `cash` account in one transaction.
 - Rate limits live in `AUTH_RATE_LIMITS`; add a policy there, mirror it with `@Throttle(...)`, and use `@RateLimitScope('user')` on user-keyed routes. The custom guard keys IPs on the first `X-Forwarded-For` and emits `X-RateLimit-Reset` as Unix seconds.
 - Password reset and email change tokens are 32 random bytes in hex; only their SHA-256 hashes are stored. TTLs are 5 and 10 minutes. Confirmation endpoints 303-redirect to frontend paths (`/login`, `/password-change`, `/settings`), not JSON.
-- Email delivery is TODO; no mail/Resend package is installed. Don't invent a provider for these flows without being asked.
+- Email delivery uses Resend through `EmailService` in `src/email/`. It needs `RESEND_API_KEY` and `EMAIL_FROM`; links are built from `APP_URL` (defaults to `http://localhost:3000` outside production, required HTTPS in production). Password reset and email change clean up their token/pending state if sending fails. Confirmation emails currently link to the API confirm routes, which redirect into the web app; the mobile adaptation is marked with `TODO(mobile)` in the auth controller and services.
+- Email-dependent endpoints fail at request time when Resend is not configured; the rest of the API works without it.
 
 ## Database (Prisma 7)
 

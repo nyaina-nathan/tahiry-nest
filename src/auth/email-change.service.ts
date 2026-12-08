@@ -2,10 +2,14 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
+import { resolveAppUrl } from '../email/app-url.js';
+import { EmailService } from '../email/email.service.js';
 import { AuthService } from './auth.service.js';
 import { EMAIL_CHANGE_TOKEN_TTL_MS } from './auth.constants.js';
 import type { EmailChangePayload } from './auth.schemas.js';
@@ -23,9 +27,13 @@ export function hashEmailChangeToken(token: string): string {
 
 @Injectable()
 export class EmailChangeService {
+  private readonly logger = new Logger(EmailChangeService.name);
+
   constructor(
     private readonly auth: AuthService,
     private readonly users: UsersRepository,
+    private readonly email: EmailService,
+    private readonly config: ConfigService,
   ) {}
 
   async request(userId: string, payload: EmailChangePayload): Promise<void> {
@@ -44,17 +52,39 @@ export class EmailChangeService {
     }
 
     const token = createEmailChangeToken();
+    const tokenHash = hashEmailChangeToken(token);
+    const confirmationUrl = new URL(
+      '/api/auth/email-change/confirm',
+      resolveAppUrl(this.config),
+    );
+    confirmationUrl.searchParams.set('token', token);
 
     await this.users.savePendingEmail(
       user.id,
       payload.newEmail,
-      hashEmailChangeToken(token),
+      tokenHash,
       new Date(Date.now() + EMAIL_CHANGE_TOKEN_TTL_MS),
     );
 
-    // TODO(email): send the confirmation link
-    // `/api/auth/email-change/confirm?token=<token>` to `payload.newEmail`
-    // with Resend once RESEND_API_KEY and EMAIL_FROM are configured.
+    // TODO(mobile): the link in this email lands on the web confirmation route,
+    // which redirects into the web app. Mobile clients need a deep link or an
+    // app-compatible confirmation flow.
+    try {
+      await this.email.sendEmailChangeConfirmation(
+        payload.newEmail,
+        confirmationUrl.toString(),
+      );
+    } catch (error) {
+      try {
+        await this.users.clearPendingEmail(user.id, tokenHash);
+      } catch (cleanupError) {
+        this.logger.error(
+          `Failed to clear an unsent email change request for user ${user.id}: ${formatError(cleanupError)}`,
+        );
+      }
+
+      throw error;
+    }
   }
 
   async confirm(token: string | undefined): Promise<void> {
@@ -71,8 +101,16 @@ export class EmailChangeService {
       throw invalidToken();
     }
 
-    // TODO(email): notify `result.previousEmail` that the account email changed
-    // to `result.newEmail` with Resend once email is configured.
+    try {
+      await this.email.sendEmailChangedNotice(
+        result.previousEmail,
+        result.newEmail,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Email changed, but the old-address notification failed: ${formatError(error)}`,
+      );
+    }
   }
 }
 
@@ -80,4 +118,10 @@ function invalidToken(): BadRequestException {
   return new BadRequestException(
     'The email change token is invalid, expired, or has already been used.',
   );
+}
+
+function formatError(error: unknown): string {
+  return error instanceof Error
+    ? (error.stack ?? error.message)
+    : String(error);
 }

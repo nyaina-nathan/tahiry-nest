@@ -1,6 +1,9 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
+import { resolveAppUrl } from '../email/app-url.js';
+import { EmailService } from '../email/email.service.js';
 import {
   PASSWORD_HASH_ROUNDS,
   PASSWORD_RESET_TOKEN_TTL_MS,
@@ -20,9 +23,13 @@ export function hashPasswordResetToken(token: string): string {
 
 @Injectable()
 export class PasswordResetService {
+  private readonly logger = new Logger(PasswordResetService.name);
+
   constructor(
     private readonly tokens: PasswordResetTokensRepository,
     private readonly users: UsersRepository,
+    private readonly email: EmailService,
+    private readonly config: ConfigService,
   ) {}
 
   /**
@@ -36,6 +43,11 @@ export class PasswordResetService {
 
     const token = createPasswordResetToken();
     const tokenHash = hashPasswordResetToken(token);
+    const confirmationUrl = new URL(
+      '/api/auth/password-change/confirm',
+      resolveAppUrl(this.config),
+    );
+    confirmationUrl.searchParams.set('token', token);
 
     await this.tokens.create(
       user.id,
@@ -43,9 +55,25 @@ export class PasswordResetService {
       new Date(Date.now() + PASSWORD_RESET_TOKEN_TTL_MS),
     );
 
-    // TODO(email): email a link to
-    // `/api/auth/password-change/confirm?token=<token>` with Resend once
-    // RESEND_API_KEY and EMAIL_FROM are configured.
+    // TODO(mobile): the link in this email lands on the web confirmation route,
+    // which redirects into the web app. Mobile clients need a deep link or an
+    // app-compatible confirmation flow.
+    try {
+      await this.email.sendPasswordReset(
+        user.email,
+        confirmationUrl.toString(),
+      );
+    } catch (error) {
+      try {
+        await this.tokens.delete(user.id, tokenHash);
+      } catch (cleanupError) {
+        this.logger.error(
+          `Failed to remove an unsent password reset token for user ${user.id}: ${formatError(cleanupError)}`,
+        );
+      }
+
+      throw error;
+    }
   }
 
   async confirm(token: string | undefined): Promise<boolean> {
@@ -89,4 +117,10 @@ function invalidToken(): BadRequestException {
   return new BadRequestException(
     'The password reset token is invalid, expired, or has already been used.',
   );
+}
+
+function formatError(error: unknown): string {
+  return error instanceof Error
+    ? (error.stack ?? error.message)
+    : String(error);
 }

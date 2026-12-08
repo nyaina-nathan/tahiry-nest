@@ -6,6 +6,7 @@ import { App } from 'supertest/types.js';
 import { configureApp } from '../src/app.setup.js';
 import { PasswordResetTokensRepository } from '../src/auth/password-reset-tokens.repository.js';
 import { UsersRepository } from '../src/auth/users.repository.js';
+import { EmailService } from '../src/email/email.service.js';
 
 const USER_ID = '3f2b4c1d-9e8a-4b7c-8d6e-5f4a3b2c1d0e';
 const PASSWORD = 'password123';
@@ -64,8 +65,15 @@ describe('Auth (e2e)', () => {
 
     passwordResetTokens = {
       create: vi.fn(async () => undefined),
+      delete: vi.fn(async () => undefined),
       findValid: vi.fn(async () => null),
       consumeAndUpdatePassword: vi.fn(async () => true),
+    };
+
+    const emailService = {
+      sendPasswordReset: vi.fn(async () => undefined),
+      sendEmailChangeConfirmation: vi.fn(async () => undefined),
+      sendEmailChangedNotice: vi.fn(async () => undefined),
     };
 
     const { AppModule } = await import('../src/app.module.js');
@@ -77,6 +85,8 @@ describe('Auth (e2e)', () => {
       .useValue(usersRepository)
       .overrideProvider(PasswordResetTokensRepository)
       .useValue(passwordResetTokens)
+      .overrideProvider(EmailService)
+      .useValue(emailService)
       .compile();
 
     app = moduleFixture.createNestApplication();
