@@ -1,0 +1,123 @@
+// Prisma schema for the tahiry database.
+//
+// The SQL files in `docs/db/` are the source of truth for the database schema:
+// this file is introspected from that database (`npm run prisma:pull`) and must
+// stay in sync with it. `npm run prisma:check` fails when the two drift apart.
+//
+// After a `prisma db pull`, re-apply the renames below (PascalCase models,
+// camelCase fields, explicit relation names) since introspection overwrites them.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MovementType {
+  EXPENSE
+  INCOME
+  TRANSFERT
+
+  @@map("movement_type")
+}
+
+model User {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  username             String    @db.VarChar(255)
+  email                String    @unique @db.VarChar(255)
+  passwordHash         String    @map("password_hash") @db.VarChar(60)
+  currency             String    @db.VarChar(20)
+  pendingEmail         String?   @map("pending_email") @db.VarChar(255)
+  emailChangeTokenHash String?   @map("email_change_token_hash") @db.VarChar(255)
+  emailChangeExpiresAt DateTime? @map("email_change_expires_at") @db.Timestamptz(6)
+  createdAt            DateTime? @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  accounts            Account[]
+  categories          Category[]
+  movements           MoneyMovement[]
+  passwordResetTokens PasswordResetToken[]
+  weeklyReminder      WeeklyReminder?
+
+  @@map("users")
+}
+
+// The database enforces a check constraint on `cat_type`; Prisma does not model
+// check constraints, so it is defined in docs/db/V1__table_init.sql only.
+model Category {
+  id      String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  idUser  String @map("id_user") @db.Uuid
+  catType String @default("EXPENSE") @map("cat_type") @db.VarChar(7)
+  catName String @map("cat_name") @db.VarChar(255)
+
+  user      User            @relation(fields: [idUser], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  movements MoneyMovement[]
+
+  @@map("categories")
+}
+
+model Account {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  idUser    String    @map("id_user") @db.Uuid
+  name      String    @db.VarChar(50)
+  createdAt DateTime? @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user            User            @relation(fields: [idUser], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  movements       MoneyMovement[] @relation("MoneyMovementAccount")
+  movementsSource MoneyMovement[] @relation("MoneyMovementAccountSource")
+
+  @@map("account")
+}
+
+model MoneyMovement {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  idUser          String       @map("id_user") @db.Uuid
+  idCategory      String?      @map("id_category") @db.Uuid
+  idAccount       String?      @map("id_account") @db.Uuid
+  idAccountSource String?      @map("id_account_source") @db.Uuid
+  movementType    MovementType @default(EXPENSE) @map("movement_type")
+  title           String       @db.VarChar(255)
+  description     String?
+  amount          Decimal      @db.Decimal(10, 2)
+  loggedFor       DateTime?    @default(dbgenerated("CURRENT_DATE")) @map("logged_for") @db.Date
+  loggedAt        DateTime?    @default(now()) @map("logged_at") @db.Timestamptz(6)
+
+  user          User      @relation(fields: [idUser], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  category      Category? @relation(fields: [idCategory], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  account       Account?  @relation("MoneyMovementAccount", fields: [idAccount], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  accountSource Account?  @relation("MoneyMovementAccountSource", fields: [idAccountSource], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@map("money_movements")
+}
+
+// The database enforces a check constraint on `day_of_week`; Prisma does not
+// model check constraints, so it is defined in docs/db/V1__table_init.sql only.
+// Note: Prisma has no native `time` type, so `time` round-trips as a DateTime
+// whose date part is meaningless.
+model WeeklyReminder {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  idUser    String   @unique(map: "weekly_reminder_one_per_user") @map("id_user") @db.Uuid
+  dayOfWeek Int      @map("day_of_week") @db.SmallInt
+  time      DateTime @db.Time(6)
+
+  user User @relation(fields: [idUser], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("weekly_reminder")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  idUser    String    @map("id_user") @db.Uuid
+  tokenHash String    @map("token_hash") @db.VarChar(255)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime? @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [idUser], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("password_reset_token")
+}

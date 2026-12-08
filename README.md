@@ -44,6 +44,30 @@ $ npm run start:dev
 $ npm run start:prod
 ```
 
+## Database (Prisma ORM 7)
+
+Prisma Client is generated into `src/generated/prisma` from `prisma/schema.prisma`,
+which is introspected from the `tahiry` PostgreSQL database. The SQL files in
+`docs/db/` stay the source of truth for the schema; Prisma does not run migrations.
+
+```bash
+# create .env with DATABASE_URL="postgresql://user:password@localhost:5432/tahiry"
+$ npm run prisma:generate   # regenerate the client after a schema change
+
+# after changing the schema with SQL in docs/db/, re-introspect and re-apply the
+# renames in prisma/schema.prisma (PascalCase models, camelCase fields)
+$ npm run prisma:pull
+
+# fail when prisma/schema.prisma and the database have drifted apart
+$ npm run prisma:check
+
+# browse the database
+$ npm run prisma:studio
+```
+
+`PrismaService` (`src/prisma/prisma.service.ts`) is exported from a global
+`PrismaModule`, so it can be injected anywhere without importing the module.
+
 ## Run tests
 
 ```bash
