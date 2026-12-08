@@ -28,4 +28,6 @@ export const AUTH_RATE_LIMITS = {
   transfer: { limit: 30, ttl: minutes(1), scope: 'user' },
   balanceRead: { limit: 120, ttl: minutes(1), scope: 'user' },
   export: { limit: 10, ttl: hours(1), scope: 'user' },
+  remindersRead: { limit: 120, ttl: minutes(1), scope: 'user' },
+  remindersWrite: { limit: 60, ttl: minutes(1), scope: 'user' },
 } as const satisfies Record<string, RateLimitPolicy>;
