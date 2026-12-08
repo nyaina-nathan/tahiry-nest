@@ -19,4 +19,6 @@ export const AUTH_RATE_LIMITS = {
   emailConfirm: { limit: 20, ttl: minutes(15), scope: 'ip' },
   meRead: { limit: 120, ttl: minutes(1), scope: 'user' },
   meWrite: { limit: 60, ttl: minutes(1), scope: 'user' },
+  categoriesRead: { limit: 120, ttl: minutes(1), scope: 'user' },
+  categoriesWrite: { limit: 60, ttl: minutes(1), scope: 'user' },
 } as const satisfies Record<string, RateLimitPolicy>;
