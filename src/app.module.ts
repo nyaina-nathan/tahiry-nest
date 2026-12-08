@@ -11,6 +11,7 @@ import { CategoriesModule } from './categories/categories.module.js';
 import { ApiExceptionFilter } from './common/api-exception.filter.js';
 import { MoneyMovementsModule } from './money-movements/money-movements.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { TransfersModule } from './transfers/transfers.module.js';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     AccountsModule,
     CategoriesModule,
     MoneyMovementsModule,
+    TransfersModule,
   ],
   controllers: [AppController],
   providers: [
