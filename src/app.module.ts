@@ -10,6 +10,7 @@ import { AuthThrottlerGuard } from './auth/rate-limit/auth-throttler.guard.js';
 import { BalanceModule } from './balance/balance.module.js';
 import { CategoriesModule } from './categories/categories.module.js';
 import { ApiExceptionFilter } from './common/api-exception.filter.js';
+import { ExportsModule } from './exports/exports.module.js';
 import { MoneyMovementsModule } from './money-movements/money-movements.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { TransfersModule } from './transfers/transfers.module.js';
@@ -28,6 +29,7 @@ import { TransfersModule } from './transfers/transfers.module.js';
     MoneyMovementsModule,
     TransfersModule,
     BalanceModule,
+    ExportsModule,
   ],
   controllers: [AppController],
   providers: [
