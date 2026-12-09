@@ -21,7 +21,7 @@ Tests need no running PostgreSQL: unit tests mock Prisma, and auth e2e replaces 
 
 ## Runtime layout
 
-- `src/main.ts` creates the app; `src/app.setup.ts` holds HTTP setup shared with e2e. It sets the global `/api` prefix, excluding `GET /`.
+- `src/main.ts` creates the app; `src/app.setup.ts` holds HTTP setup shared with e2e. It sets the global `/api` prefix, excluding `GET /`, and enables CORS from `CORS_ORIGINS` (comma-separated; required in production, defaults to `http://localhost:3000` and `http://localhost:5173` otherwise).
 - `AppModule` registers a global `ConfigModule`, `ThrottlerModule` (120/min default), `StandardSchemaValidationPipe`, `ApiExceptionFilter`, and `AuthThrottlerGuard`.
 - Express is the HTTP platform; handlers use `Request`/`Response` from `express`.
 - `PrismaModule` is global; inject `PrismaService` anywhere. Auth data access lives in `auth/users.repository.ts` and `auth/password-reset-tokens.repository.ts`, not in services/controllers.
