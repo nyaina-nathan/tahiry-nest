@@ -2,7 +2,7 @@
 
 ## Project
 
-NestJS 12 + TypeScript API for `tahiry` (personal finance). Only auth and the root sample route are implemented; `docs/api/api.yaml` is the full target contract for accounts, categories, money movements, balance, reminders and exports. `docs/db/V1__table_init.sql` owns the database schema.
+NestJS 12 + TypeScript API for `tahiry` (personal finance). It serves every endpoint the web app uses: auth, accounts, categories, money movements, transfers, balance, exports and email reminders. `docs/api/api.yaml` is the API contract. `docs/db/V1__table_init.sql` owns the database schema. The weekly summary email is not here; it runs from the Next.js app on Vercel.
 
 ## Commands
 
@@ -32,6 +32,7 @@ Tests need no running PostgreSQL: unit tests mock Prisma, and auth e2e replaces 
 - Stateless bearer JWTs (HS256, 7 days) are returned in the register/login body. No cookies, sessions, Passport, or server-side logout; `POST /api/auth/logout` is 204 and revokes nothing.
 - There is no global auth guard. Protected handlers call `TokenService.userIdFromRequest(req)` themselves; `tryUserIdFromRequest` is only for rate-limit tracking. `@RateLimitScope('user')` changes the counter key, not authentication.
 - Zod schemas in `auth.schemas.ts` are the only validation source: use `@Body({ schema })`, not class-validator DTOs.
+- Confirmation endpoints redirect to `FRONTEND_URL` (the web app origin, required HTTPS in production), not to a relative path on the API host.
 - Throw Nest `HttpException`s and let `ApiExceptionFilter` shape them to `docs/api/api.yaml`: `{ error: { code, message, details? } }`, a distinct 429 shape, and `WWW-Authenticate: Bearer` on 401. Do not hand-build error JSON.
 - Select users through `publicUserSelect`; never expose `passwordHash`. `toPublicUser` maps `createdAt` to the API's `created_at`.
 - Register creates the user and a default `cash` account in one transaction.

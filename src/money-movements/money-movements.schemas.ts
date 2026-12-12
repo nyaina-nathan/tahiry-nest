@@ -28,7 +28,7 @@ export type MovementListQuery = z.infer<typeof movementListQuerySchema>;
 export const movementCreateSchema = z.object({
   id_category: z.uuid().nullable().optional(),
   id_account: z.uuid().nullable().optional(),
-  // TRANSFERT is created through POST /api/transfer, which is out of scope.
+  // TRANSFERT is created through POST /api/transfer, not through movements.
   movement_type: writableMovementTypeSchema.optional(),
   title: titleSchema,
   description: z.string().nullable().optional(),

@@ -11,8 +11,10 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
+import { resolveFrontendUrl } from '../common/frontend-url.js';
 import { AuthService } from './auth.service.js';
 import {
   emailChangeSchema,
@@ -47,6 +49,7 @@ export class AuthController {
     private readonly passwordResetService: PasswordResetService,
     private readonly emailChangeService: EmailChangeService,
     private readonly tokens: TokenService,
+    private readonly config: ConfigService,
   ) {}
 
   @Post('register')
@@ -111,7 +114,7 @@ export class AuthController {
     // /login). Mobile clients need a deep link or an app-compatible
     // confirmation response instead of a browser redirect.
     setRedirectHeaders(response);
-    response.redirect(303, location);
+    response.redirect(303, this.frontendUrl(location));
   }
 
   @Post('password-reset/change')
@@ -171,7 +174,10 @@ export class AuthController {
     // clients need a deep link or an app-compatible confirmation response
     // instead of a browser redirect.
     setRedirectHeaders(response);
-    response.redirect(303, `/settings?emailChangeSuccess=${success}`);
+    response.redirect(
+      303,
+      this.frontendUrl(`/settings?emailChangeSuccess=${success}`),
+    );
   }
 
   @Post('logout')
@@ -212,6 +218,10 @@ export class AuthController {
     const userId = await this.tokens.userIdFromRequest(request);
 
     return this.auth.update(userId, body);
+  }
+
+  private frontendUrl(path: string): string {
+    return new URL(path, resolveFrontendUrl(this.config)).toString();
   }
 
   private logUnexpected(message: string, error: unknown): void {

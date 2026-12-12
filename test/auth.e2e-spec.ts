@@ -19,6 +19,7 @@ describe('Auth (e2e)', () => {
 
   beforeAll(async () => {
     process.env.JWT_SECRET = 'e2e-secret-with-enough-entropy';
+    process.env.FRONTEND_URL = 'https://app.example.com';
     process.env.DATABASE_URL =
       'postgresql://postgres:postgres@127.0.0.1:5432/tahiry_test';
 
@@ -218,7 +219,9 @@ describe('Auth (e2e)', () => {
       .query({ token: 'not-a-valid-token' })
       .expect(303);
 
-    expect(response.headers.location).toBe('/login?isPasswordResetFail=true');
+    expect(response.headers.location).toBe(
+      'https://app.example.com/login?isPasswordResetFail=true',
+    );
     expect(response.headers['cache-control']).toBe('no-store');
     expect(response.headers['referrer-policy']).toBe('no-referrer');
   });
