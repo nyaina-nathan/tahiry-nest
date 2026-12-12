@@ -1,61 +1,116 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Tahiry API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+REST API for **tahiry**, a personal finance app. Built with [NestJS](https://nestjs.com) 12 and TypeScript on top of PostgreSQL, it handles authentication, accounts, categories, money movements, transfers, balances, exports and email reminders.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+The API contract lives in [`docs/api/api.yaml`](docs/api/api.yaml), and the database schema in [`docs/db/V1__table_init.sql`](docs/db/V1__table_init.sql).
 
-## Description
+## Features
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- **Auth:** registration, login, password reset and email change through Resend, and bearer-token sessions (JWT, 7 days).
+- **Accounts and categories:** every user gets a default `cash` account on registration.
+- **Money movements:** income and expenses, with listing, editing and deletion.
+- **Transfers:** moving money between accounts.
+- **Balance:** current balance across accounts.
+- **Exports:** spreadsheet exports generated with ExcelJS.
+- **Email reminders:** weekly reminder schedule per user.
 
-## Project setup
+## Tech stack
+
+- NestJS 12 on Express
+- TypeScript (ESM)
+- PostgreSQL with Prisma 7 and the `@prisma/adapter-pg` driver adapter
+- Zod for request validation
+- Resend for transactional email
+- Vitest for unit and end-to-end tests
+
+## Getting started
+
+Requirements: Node.js 24, npm and a PostgreSQL database.
 
 ```bash
 $ npm install
+$ cp .env.example .env   # then set DATABASE_URL and JWT_SECRET
+$ npm run start:dev
 ```
 
-## Compile and run the project
+`npm install` runs `prisma generate` into `src/generated/prisma`, which is gitignored.
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
+# development, with watch mode
 $ npm run start:dev
 
-# production mode
+# development, one-off
+$ npm run start
+
+# production build
+$ npm run build
 $ npm run start:prod
 ```
 
-## Database (Prisma ORM 7)
+The server listens on `PORT` (default `3000`). All routes are served under `/api`.
 
-Prisma Client is generated into `src/generated/prisma` from `prisma/schema.prisma`,
-which is introspected from the `tahiry` PostgreSQL database. The SQL files in
-`docs/db/` stay the source of truth for the schema; Prisma does not run migrations.
+> [!WARNING]
+> The app fails at startup if `DATABASE_URL` or `JWT_SECRET` is missing. Use a long random value (32+ bytes) for `JWT_SECRET`.
+
+## Configuration
+
+Variables are read from `.env` in development. Use the `.env.example` file as a starting point.
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | PostgreSQL connection string. |
+| `JWT_SECRET` | Yes | Signing key for bearer tokens. |
+| `PORT` | No | HTTP port. Defaults to `3000`. |
+| `CORS_ORIGINS` | In production | Comma-separated browser origins. Defaults to `http://localhost:3000` and `http://localhost:5173` outside production. |
+| `FRONTEND_URL` | In production | Web app origin that email confirmation endpoints redirect to. Must use HTTPS in production. |
+| `APP_URL` | In production | Public origin used in links inside emails. Must use HTTPS in production. |
+| `RESEND_API_KEY` | For email | Resend API key. |
+| `EMAIL_FROM` | For email | Sender address, for example `Tahiry <no-reply@example.com>`. |
+
+> [!NOTE]
+> The rest of the API works without Resend configured. Endpoints that send email (password reset and email change) fail at request time instead.
+
+## API
+
+All routes are prefixed with `/api`. Protected routes expect an `Authorization: Bearer <token>` header. Errors use the shape `{ "error": { "code", "message", "details?" } }`, as defined in `docs/api/api.yaml`.
+
+| Area | Method and path | Purpose |
+| --- | --- | --- |
+| Auth | `POST /auth/register` | Create a user and a default `cash` account. |
+| Auth | `POST /auth/login` | Return a bearer token. |
+| Auth | `POST /auth/logout` | Returns `204`. Tokens are stateless, so nothing is revoked. |
+| Auth | `GET /auth/me`, `PATCH /auth/me` | Read or update the current user. |
+| Auth | `POST /auth/password-reset` | Email a password reset link. |
+| Auth | `POST /auth/password-reset/change` | Set a new password with a reset token. |
+| Auth | `GET /auth/password-change/confirm` | Confirmation link, redirects to the web app. |
+| Auth | `POST /auth/email-change` | Request an email change. |
+| Auth | `GET /auth/email-change/confirm` | Confirmation link, redirects to the web app. |
+| Accounts | `GET, POST /accounts` | List or create accounts. |
+| Accounts | `GET, PATCH, DELETE /accounts/:id` | Read, update or delete an account. |
+| Categories | `GET, POST /categories` | List or create categories. |
+| Categories | `GET, PATCH, DELETE /categories/:id` | Read, update or delete a category. |
+| Money movements | `GET, POST /money-movements` | List or record money movements. |
+| Money movements | `GET, PATCH, DELETE /money-movements/:id` | Read, update or delete a movement. |
+| Transfers | `POST /transfer` | Move money between accounts. |
+| Balance | `GET /balance` | Current balance. |
+| Exports | `POST /exports` | Generate an export. |
+| Email reminders | `GET, POST, PATCH, DELETE /email-reminders` | Manage the weekly reminder. |
+
+`GET /` is outside the `/api` prefix and returns `Hello World!`.
+
+> [!TIP]
+> Confirmation endpoints redirect to pages in the web app rather than returning JSON. Use them from a browser, not from an API client.
+
+## Database
+
+The SQL files in `docs/db/` are the source of truth for the schema. Prisma is introspected from the live database and does not run migrations.
 
 ```bash
-# create .env with DATABASE_URL="postgresql://user:password@localhost:5432/tahiry"
+# create .env with DATABASE_URL first
 $ npm run prisma:generate   # regenerate the client after a schema change
 
-# after changing the schema with SQL in docs/db/, re-introspect and re-apply the
-# renames in prisma/schema.prisma (PascalCase models, camelCase fields)
+# after changing the SQL, re-introspect and re-apply the renames
+# (PascalCase models, camelCase fields, explicit relation names)
 $ npm run prisma:pull
 
 # fail when prisma/schema.prisma and the database have drifted apart
@@ -65,92 +120,47 @@ $ npm run prisma:check
 $ npm run prisma:studio
 ```
 
-`PrismaService` (`src/prisma/prisma.service.ts`) is exported from a global
-`PrismaModule`, so it can be injected anywhere without importing the module.
+`PrismaService` (`src/prisma/prisma.service.ts`) is exported from a global `PrismaModule`, so it can be injected anywhere. Import the generated client from `src/generated/prisma/client.js`, not from `@prisma/client`.
 
-## Run tests
+## Testing
 
 ```bash
-# unit tests
+# unit tests (Prisma is mocked)
 $ npm run test
 
-# e2e tests
+# end-to-end tests (repositories are stubbed)
 $ npm run test:e2e
 
-# test coverage
+# coverage
 $ npm run test:cov
 ```
 
-## Deployment
+No running PostgreSQL is needed for either suite. Both need `DATABASE_URL` and `JWT_SECRET` to be set.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+Run a single file with `npx vitest run src/auth/token.service.spec.ts`, or `npx vitest run --config vitest.config.e2e.ts test/auth.e2e-spec.ts` for e2e.
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+## Linting and formatting
 
 ```bash
-$ npx @nestjs/observe link
+$ npm run lint     # oxlint with type-aware rules
+$ npm run format   # Prettier over src/ and test/
 ```
 
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+`npm run build` is also the typecheck, since there is no separate typecheck script.
 
-Or do it by hand:
+## Docker
+
+The multi-stage `Dockerfile` builds the app on `node:24-slim`, installs production dependencies only, and runs as the `node` user on port `3000`.
 
 ```bash
-$ npm install @nestjs/observe
+$ docker build -t tahiry-api .
+$ docker run --env-file .env -p 3000:3000 tahiry-api
 ```
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
+> [!IMPORTANT]
+> In production, set `CORS_ORIGINS`, `FRONTEND_URL` and `APP_URL`. The last two must use HTTPS.
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+## Related projects
 
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- [tahiry-next](https://github.com/nyaina-nathan/tahiry): the Next.js web app (package name `tahiry`). It also runs the weekly summary email on Vercel, which is not part of this API.
+- [tahiry-expo](https://github.com/nyaina-nathan/tahiry-expo): the Expo mobile app.
